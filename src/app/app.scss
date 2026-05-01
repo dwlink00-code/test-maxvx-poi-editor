@@ -1,0 +1,80 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  color: #e5e7eb;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  padding: 2rem;
+  background:
+    radial-gradient(circle at top, rgba(37, 99, 235, 0.18), transparent 32%),
+    linear-gradient(180deg, #0f172a 0%, #111827 100%);
+}
+
+.hero {
+  max-width: 80rem;
+  margin: 0 auto 1.5rem;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.05;
+  text-align: center;
+}
+
+.workspace {
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.canvas-card {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 1rem;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.25);
+  backdrop-filter: blur(12px);
+}
+
+.canvas {
+  min-height: 32rem;
+}
+
+.canvas-card {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 2rem;
+  text-align: center;
+}
+
+.canvas-label {
+  display: inline-flex;
+  margin-bottom: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #bfdbfe;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.canvas-card p {
+  max-width: 24rem;
+  color: #cbd5e1;
+}
+
+@media (max-width: 800px) {
+  .app-shell {
+    padding: 1rem;
+  }
+
+  .canvas {
+    min-height: 20rem;
+  }
+}
