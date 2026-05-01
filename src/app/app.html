@@ -4,25 +4,40 @@
   </section>
 
   <section class="toolbar" aria-label="GeoJSON import controls">
-    <label class="import-button">
-      <input
-        type="file"
-        accept=".geojson,.json,application/geo+json,application/json"
-        (change)="onFileSelected($event)"
-      />
-      <span>Import GeoJSON</span>
-    </label>
+    <div class="toolbar-actions">
+      <label class="import-button">
+        <input
+          type="file"
+          accept=".geojson,.json,application/geo+json,application/json"
+          (change)="onFileSelected($event)"
+        />
+        <span>Import GeoJSON</span>
+      </label>
+      <button type="button" class="secondary-action" (click)="saveToLocalStorage()">Save</button>
+      <button type="button" class="secondary-action" (click)="exportGeoJson()">Export</button>
+      <button type="button" class="ghost-action" (click)="clearSavedState()">Clear saved state</button>
+    </div>
 
-    @if (importSummary(); as summary) {
-      <p class="summary" [class.summary-error]="summary.hadFatalError">
-        {{ summary.message }}
-      </p>
-    } @else {
+    <div class="summary-stack">
+      @if (importSummary(); as summary) {
+        <p class="summary" [class.summary-error]="summary.hadFatalError">
+          {{ summary.message }}
+        </p>
+      }
+
+      @if (statusMessage(); as message) {
+        <p class="summary" [class.summary-error]="statusTone() === 'error'">
+          {{ message }}
+        </p>
+      }
+
+      @if (!importSummary() && !statusMessage()) {
       <p class="summary summary-muted">
         Load a GeoJSON `FeatureCollection`, or click on the map to create a new point and edit
         its `name` and `category`.
       </p>
-    }
+      }
+    </div>
   </section>
 
   <section class="workspace" aria-label="Editor workspace">

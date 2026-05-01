@@ -13,6 +13,8 @@ class MockMapViewComponent {}
 
 describe('App', () => {
   beforeEach(async () => {
+    localStorage.clear();
+
     TestBed.overrideComponent(App, {
       remove: { imports: [MapViewComponent] },
       add: { imports: [MockMapViewComponent] },
