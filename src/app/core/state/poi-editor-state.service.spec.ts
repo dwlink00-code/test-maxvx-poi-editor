@@ -46,4 +46,14 @@ describe('PoiEditorStateService', () => {
     expect(service.selectedFeature()).toBeNull();
     expect(service.selectedFeatureIndex()).toBeNull();
   });
+
+  it('does not add more than 50 points', () => {
+    for (let index = 0; index < 50; index += 1) {
+      expect(service.addPoint([-70.6483 + index * 0.001, -33.4569])).toBe(true);
+    }
+
+    expect(service.totalPoints()).toBe(50);
+    expect(service.addPoint([-70.5, -33.4])).toBe(false);
+    expect(service.totalPoints()).toBe(50);
+  });
 });

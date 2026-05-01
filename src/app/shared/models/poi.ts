@@ -1,5 +1,7 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
 
+export const MAX_POI_COUNT = 50;
+
 export interface PoiProperties {
   name: string;
   category: string;

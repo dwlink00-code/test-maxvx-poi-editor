@@ -101,4 +101,25 @@ describe('GeoJsonImportService', () => {
     expect(result.summary.hadFatalError).toBe(true);
     expect(result.summary.message).toContain('FeatureCollection');
   });
+
+  it('caps imported features at 50 and reports the discarded overflow', () => {
+    const features = Array.from({ length: 52 }, (_, index) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [-70.6 + index * 0.001, -33.4] },
+      properties: { name: `POI ${index + 1}`, category: 'test' },
+    }));
+
+    const result = service.importFromText(
+      JSON.stringify({
+        type: 'FeatureCollection',
+        features,
+      }),
+    );
+
+    expect(result.collection.features).toHaveLength(50);
+    expect(result.summary.importedCount).toBe(50);
+    expect(result.summary.discardedCount).toBe(2);
+    expect(result.summary.reasons.exceedsLimit).toBe(2);
+    expect(result.summary.message).toContain('over 50-point limit');
+  });
 });

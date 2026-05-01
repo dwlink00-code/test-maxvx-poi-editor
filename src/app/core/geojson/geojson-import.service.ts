@@ -1,6 +1,11 @@
 import { Injectable } from '@angular/core';
 
-import { createEmptyPoiCollection, type PoiFeature, type PoiFeatureCollection } from '../../shared/models/poi';
+import {
+  createEmptyPoiCollection,
+  MAX_POI_COUNT,
+  type PoiFeature,
+  type PoiFeatureCollection,
+} from '../../shared/models/poi';
 
 export interface ImportReasonCounts {
   invalidFeatureType: number;
@@ -8,6 +13,7 @@ export interface ImportReasonCounts {
   invalidCoordinates: number;
   missingName: number;
   missingCategory: number;
+  exceedsLimit: number;
 }
 
 export interface ImportSummary {
@@ -72,7 +78,11 @@ export class GeoJsonImportService {
     for (const entry of parsed.features) {
       const validatedFeature = this.validateFeature(entry, reasons);
       if (validatedFeature) {
-        validFeatures.push(validatedFeature);
+        if (validFeatures.length < MAX_POI_COUNT) {
+          validFeatures.push(validatedFeature);
+        } else {
+          reasons.exceedsLimit += 1;
+        }
       }
     }
 
@@ -158,6 +168,9 @@ export class GeoJsonImportService {
     if (reasons.missingCategory > 0) {
       reasonParts.push(`${reasons.missingCategory} missing category`);
     }
+    if (reasons.exceedsLimit > 0) {
+      reasonParts.push(`${reasons.exceedsLimit} over ${MAX_POI_COUNT}-point limit`);
+    }
 
     const summaryText =
       discardedCount > 0
@@ -180,6 +193,7 @@ export class GeoJsonImportService {
       invalidCoordinates: 0,
       missingName: 0,
       missingCategory: 0,
+      exceedsLimit: 0,
     };
   }
 

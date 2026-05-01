@@ -4,6 +4,7 @@ import type { Position } from 'geojson';
 import type { ImportSummary } from '../geojson/geojson-import.service';
 import {
   createEmptyPoiCollection,
+  MAX_POI_COUNT,
   type PoiFeature,
   type PoiFeatureCollection,
 } from '../../shared/models/poi';
@@ -56,7 +57,11 @@ export class PoiEditorStateService {
     this.selectedFeatureIndexSignal.set(index);
   }
 
-  addPoint(coordinates: Position): void {
+  addPoint(coordinates: Position): boolean {
+    if (this.poiCollection().features.length >= MAX_POI_COUNT) {
+      return false;
+    }
+
     const nextIndex = this.poiCollection().features.length;
     const nextFeature: PoiFeature = {
       id: nextIndex,
@@ -79,6 +84,7 @@ export class PoiEditorStateService {
     );
 
     this.selectedFeatureIndexSignal.set(nextIndex);
+    return true;
   }
 
   updateSelectedFeature(properties: { name: string; category: string }): void {

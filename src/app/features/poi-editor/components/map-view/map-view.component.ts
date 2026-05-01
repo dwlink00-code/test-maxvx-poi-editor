@@ -20,6 +20,7 @@ import {
 } from 'maplibre-gl';
 
 import { PoiEditorStateService } from '../../../../core/state/poi-editor-state.service';
+import { MAX_POI_COUNT } from '../../../../shared/models/poi';
 
 const POI_SOURCE_ID = 'pois';
 const POI_LAYER_ID = 'pois-circle';
@@ -248,7 +249,16 @@ export class MapViewComponent implements AfterViewInit {
         }
 
         this.popup?.remove();
-        this.editorState.addPoint([event.lngLat.lng, event.lngLat.lat]);
+        const pointAdded = this.editorState.addPoint([event.lngLat.lng, event.lngLat.lat]);
+
+        if (!pointAdded) {
+          this.popup = new Popup({ closeButton: false, offset: 16 })
+            .setLngLat([event.lngLat.lng, event.lngLat.lat])
+            .setHTML(
+              `<div><strong>Point limit reached</strong><br /><span>You can store up to ${MAX_POI_COUNT} points.</span></div>`,
+            )
+            .addTo(this.map!);
+        }
       });
     });
 
