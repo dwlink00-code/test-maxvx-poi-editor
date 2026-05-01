@@ -1,0 +1,74 @@
+:host {
+  display: block;
+}
+
+.map-panel {
+  position: relative;
+  overflow: hidden;
+  min-height: 34rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 1rem;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.25);
+  backdrop-filter: blur(12px);
+}
+
+.map-container {
+  min-height: 34rem;
+}
+
+.map-status {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  max-width: 22rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 0.875rem;
+  background: rgba(15, 23, 42, 0.86);
+  color: #e5e7eb;
+  pointer-events: none;
+}
+
+.status-kicker,
+h2,
+p {
+  margin: 0;
+}
+
+.status-kicker {
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+
+h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+p {
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.point-count {
+  margin-top: 0.75rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+@media (max-width: 800px) {
+  .map-panel,
+  .map-container {
+    min-height: 24rem;
+  }
+
+  .map-status {
+    right: 1rem;
+    max-width: none;
+  }
+}

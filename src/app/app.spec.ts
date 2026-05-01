@@ -1,8 +1,23 @@
 import { TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
+
 import { App } from './app';
+import { MapViewComponent } from './features/poi-editor/components/map-view/map-view.component';
+
+@Component({
+  selector: 'app-map-view',
+  standalone: true,
+  template: '',
+})
+class MockMapViewComponent {}
 
 describe('App', () => {
   beforeEach(async () => {
+    TestBed.overrideComponent(App, {
+      remove: { imports: [MapViewComponent] },
+      add: { imports: [MockMapViewComponent] },
+    });
+
     await TestBed.configureTestingModule({
       imports: [App],
     }).compileComponents();
