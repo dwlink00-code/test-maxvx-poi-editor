@@ -3,7 +3,56 @@
     <h1>{{ title }}</h1>
   </section>
 
+  <section class="toolbar" aria-label="GeoJSON import controls">
+    <label class="import-button">
+      <input
+        type="file"
+        accept=".geojson,.json,application/geo+json,application/json"
+        (change)="onFileSelected($event)"
+      />
+      <span>Import GeoJSON</span>
+    </label>
+
+    @if (importSummary(); as summary) {
+      <p class="summary" [class.summary-error]="summary.hadFatalError">
+        {{ summary.message }}
+      </p>
+    } @else {
+      <p class="summary summary-muted">
+        Load a GeoJSON `FeatureCollection` to validate records and display the accepted points.
+      </p>
+    }
+  </section>
+
   <section class="workspace" aria-label="Editor workspace">
-    <app-map-view />
+    <div class="workspace-grid">
+      <app-map-view />
+
+      <aside class="feature-panel" aria-label="Imported point details">
+        <div class="feature-panel-header">
+          <h2>Imported features</h2>
+          <span class="feature-count">{{ importedFeatures().length }}</span>
+        </div>
+
+        @if (importedFeatures().length > 0) {
+          <div class="feature-list">
+            @for (feature of importedFeatures(); track $index) {
+              <article class="feature-card">
+                <p class="feature-name">{{ feature.properties.name }}</p>
+                <p class="feature-category">{{ feature.properties.category }}</p>
+                <p class="feature-coordinates">
+                  {{ feature.geometry.coordinates[0] | number: '1.4-4' }},
+                  {{ feature.geometry.coordinates[1] | number: '1.4-4' }}
+                </p>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="feature-empty">
+            Import a GeoJSON file to inspect each accepted point name and category here.
+          </p>
+        }
+      </aside>
+    </div>
   </section>
 </main>
