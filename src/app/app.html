@@ -19,7 +19,8 @@
       </p>
     } @else {
       <p class="summary summary-muted">
-        Load a GeoJSON `FeatureCollection` to validate records and display the accepted points.
+        Load a GeoJSON `FeatureCollection`, or click on the map to create a new point and edit
+        its `name` and `category`.
       </p>
     }
   </section>
@@ -30,28 +31,88 @@
 
       <aside class="feature-panel" aria-label="Imported point details">
         <div class="feature-panel-header">
-          <h2>Imported features</h2>
+          <h2>Points</h2>
           <span class="feature-count">{{ importedFeatures().length }}</span>
         </div>
 
         @if (importedFeatures().length > 0) {
           <div class="feature-list">
-            @for (feature of importedFeatures(); track $index) {
-              <article class="feature-card">
+            @for (feature of importedFeatures(); track feature.id ?? $index) {
+              <button
+                type="button"
+                class="feature-card"
+                [class.feature-card-selected]="selectedFeatureIndex() === $index"
+                (click)="selectFeature($index)"
+              >
                 <p class="feature-name">{{ feature.properties.name }}</p>
                 <p class="feature-category">{{ feature.properties.category }}</p>
                 <p class="feature-coordinates">
                   {{ feature.geometry.coordinates[0] | number: '1.4-4' }},
                   {{ feature.geometry.coordinates[1] | number: '1.4-4' }}
                 </p>
-              </article>
+              </button>
             }
           </div>
         } @else {
           <p class="feature-empty">
-            Import a GeoJSON file to inspect each accepted point name and category here.
+            Import a GeoJSON file or click the map to add your first point.
           </p>
         }
+
+        <div class="editor-panel">
+          <div class="editor-header">
+            <h3>Selected point</h3>
+            @if (selectedFeature(); as feature) {
+              <span class="editor-badge">{{ feature.properties.category }}</span>
+            }
+          </div>
+
+          @if (selectedFeature(); as feature) {
+            <label class="field">
+              <span>Name</span>
+              <input
+                type="text"
+                [ngModel]="draftName()"
+                (ngModelChange)="draftName.set($event)"
+                placeholder="Point name"
+              />
+            </label>
+
+            <label class="field">
+              <span>Category</span>
+              <input
+                type="text"
+                [ngModel]="draftCategory()"
+                (ngModelChange)="draftCategory.set($event)"
+                placeholder="Category"
+              />
+            </label>
+
+            <p class="editor-coordinates">
+              Coordinates:
+              {{ feature.geometry.coordinates[0] | number: '1.4-4' }},
+              {{ feature.geometry.coordinates[1] | number: '1.4-4' }}
+            </p>
+
+            <div class="editor-actions">
+              <button
+                type="button"
+                class="primary-action"
+                [disabled]="!canSaveSelectedFeature()"
+                (click)="saveSelectedFeature()"
+              >
+                Save changes
+              </button>
+              <button type="button" class="danger-action" (click)="deleteSelectedFeature()">
+                Delete point
+              </button>
+            </div>
+          } @else {
+            <p class="feature-empty">
+              Select a point from the list or click directly on the map to create and edit one.
+            </p>
+          }
+        </div>
       </aside>
     </div>
   </section>

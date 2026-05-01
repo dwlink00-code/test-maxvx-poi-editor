@@ -13,6 +13,7 @@ import {
   GeoJSONSource,
   LngLatBounds,
   Map,
+  MapLayerMouseEvent,
   NavigationControl,
   Popup,
   type StyleSpecification,
@@ -22,7 +23,9 @@ import { PoiEditorStateService } from '../../../../core/state/poi-editor-state.s
 
 const POI_SOURCE_ID = 'pois';
 const POI_LAYER_ID = 'pois-circle';
+const POI_SELECTED_LAYER_ID = 'pois-selected-circle';
 const POI_LABEL_LAYER_ID = 'pois-label';
+const INTERACTIVE_LAYER_IDS = [POI_LAYER_ID, POI_LABEL_LAYER_ID];
 
 const BASE_MAP_STYLE: StyleSpecification = {
   version: 8,
@@ -59,6 +62,7 @@ export class MapViewComponent implements AfterViewInit {
   private map?: Map;
   private popup?: Popup;
   private resizeObserver?: ResizeObserver;
+  private lastFittedBoundsKey = '';
 
   protected readonly totalPoints = computed(() => this.editorState.totalPoints());
 
@@ -71,7 +75,20 @@ export class MapViewComponent implements AfterViewInit {
         source.setData(poiCollection);
       }
 
-      if (poiCollection.features.length > 0 && this.map) {
+      if (poiCollection.features.length === 0) {
+        this.lastFittedBoundsKey = '';
+        return;
+      }
+
+      if (this.map) {
+        const boundsKey = poiCollection.features
+          .map((feature) => feature.geometry.coordinates.join(','))
+          .join('|');
+
+        if (boundsKey === this.lastFittedBoundsKey) {
+          return;
+        }
+
         const bounds = new LngLatBounds();
 
         for (const feature of poiCollection.features) {
@@ -84,6 +101,21 @@ export class MapViewComponent implements AfterViewInit {
           maxZoom: 14,
           duration: 800,
         });
+
+        this.lastFittedBoundsKey = boundsKey;
+      }
+    });
+
+    effect(() => {
+      const selectedFeatureIndex = this.editorState.selectedFeatureIndex();
+
+      if (selectedFeatureIndex === null) {
+        this.popup?.remove();
+        this.popup = undefined;
+      }
+
+      if (this.map?.getLayer(POI_SELECTED_LAYER_ID)) {
+        this.map.setFilter(POI_SELECTED_LAYER_ID, ['==', ['id'], selectedFeatureIndex ?? -1]);
       }
     });
   }
@@ -127,6 +159,22 @@ export class MapViewComponent implements AfterViewInit {
         });
       }
 
+      if (!this.map?.getLayer(POI_SELECTED_LAYER_ID)) {
+        this.map?.addLayer({
+          id: POI_SELECTED_LAYER_ID,
+          type: 'circle',
+          source: POI_SOURCE_ID,
+          filter: ['==', ['id'], -1],
+          paint: {
+            'circle-radius': 15,
+            'circle-color': '#fdba74',
+            'circle-opacity': 0.35,
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#fff7ed',
+          },
+        });
+      }
+
       if (!this.map?.getLayer(POI_LABEL_LAYER_ID)) {
         this.map?.addLayer({
           id: POI_LABEL_LAYER_ID,
@@ -147,19 +195,7 @@ export class MapViewComponent implements AfterViewInit {
         });
       }
 
-      this.map?.on('mouseenter', POI_LAYER_ID, () => {
-        if (this.map) {
-          this.map.getCanvas().style.cursor = 'pointer';
-        }
-      });
-
-      this.map?.on('mouseleave', POI_LAYER_ID, () => {
-        if (this.map) {
-          this.map.getCanvas().style.cursor = '';
-        }
-      });
-
-      this.map?.on('click', POI_LAYER_ID, (event) => {
+      const handleFeatureSelection = (event: MapLayerMouseEvent) => {
         const clickedFeature = event.features?.[0];
         const geometry = clickedFeature?.geometry;
 
@@ -171,6 +207,11 @@ export class MapViewComponent implements AfterViewInit {
         const properties = clickedFeature.properties;
         const name = properties?.['name'] ?? 'Unnamed point';
         const category = properties?.['category'] ?? 'Unknown category';
+        const featureId = clickedFeature.id;
+
+        if (typeof featureId === 'number') {
+          this.editorState.selectFeature(featureId);
+        }
 
         this.popup?.remove();
         this.popup = new Popup({ closeButton: false, offset: 16 })
@@ -179,6 +220,35 @@ export class MapViewComponent implements AfterViewInit {
             `<div><strong>${this.escapeHtml(String(name))}</strong><br /><span>${this.escapeHtml(String(category))}</span></div>`,
           )
           .addTo(this.map!);
+      };
+
+      for (const layerId of INTERACTIVE_LAYER_IDS) {
+        this.map?.on('mouseenter', layerId, () => {
+          if (this.map) {
+            this.map.getCanvas().style.cursor = 'pointer';
+          }
+        });
+
+        this.map?.on('mouseleave', layerId, () => {
+          if (this.map) {
+            this.map.getCanvas().style.cursor = '';
+          }
+        });
+
+        this.map?.on('click', layerId, handleFeatureSelection);
+      }
+
+      this.map?.on('click', (event) => {
+        const clickedFeatures = this.map?.queryRenderedFeatures(event.point, {
+          layers: INTERACTIVE_LAYER_IDS,
+        });
+
+        if (clickedFeatures && clickedFeatures.length > 0) {
+          return;
+        }
+
+        this.popup?.remove();
+        this.editorState.addPoint([event.lngLat.lng, event.lngLat.lat]);
       });
     });
 
