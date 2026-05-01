@@ -1,4 +1,16 @@
 <main class="app-shell">
+  <section class="toast-stack" aria-live="polite" aria-label="Notifications">
+    @for (notification of notifications(); track notification.id) {
+      <div class="toast" [class.toast-success]="notification.tone === 'success'"
+        [class.toast-error]="notification.tone === 'error'">
+        <p>{{ notification.message }}</p>
+        <button type="button" class="toast-close" (click)="dismissNotification(notification.id)">
+          Close
+        </button>
+      </div>
+    }
+  </section>
+
   <section class="hero">
     <h1>{{ title }}</h1>
   </section>
@@ -25,17 +37,11 @@
         </p>
       }
 
-      @if (statusMessage(); as message) {
-        <p class="summary" [class.summary-error]="statusTone() === 'error'">
-          {{ message }}
+      @if (!importSummary()) {
+        <p class="summary summary-muted">
+          Load a GeoJSON `FeatureCollection`, or click on the map to create a new point and edit
+          its `name` and `category`.
         </p>
-      }
-
-      @if (!importSummary() && !statusMessage()) {
-      <p class="summary summary-muted">
-        Load a GeoJSON `FeatureCollection`, or click on the map to create a new point and edit
-        its `name` and `category`.
-      </p>
       }
     </div>
   </section>

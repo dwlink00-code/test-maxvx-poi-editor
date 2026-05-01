@@ -19,6 +19,7 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 
+import { NotificationService } from '../../../../core/notifications/notification.service';
 import { PoiEditorStateService } from '../../../../core/state/poi-editor-state.service';
 import { MAX_POI_COUNT } from '../../../../shared/models/poi';
 
@@ -59,6 +60,7 @@ export class MapViewComponent implements AfterViewInit {
   private readonly mapContainer?: ElementRef<HTMLDivElement>;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly notificationService = inject(NotificationService);
   private readonly editorState = inject(PoiEditorStateService);
   private map?: Map;
   private popup?: Popup;
@@ -251,14 +253,16 @@ export class MapViewComponent implements AfterViewInit {
         this.popup?.remove();
         const pointAdded = this.editorState.addPoint([event.lngLat.lng, event.lngLat.lat]);
 
-        if (!pointAdded) {
-          this.popup = new Popup({ closeButton: false, offset: 16 })
-            .setLngLat([event.lngLat.lng, event.lngLat.lat])
-            .setHTML(
-              `<div><strong>Point limit reached</strong><br /><span>You can store up to ${MAX_POI_COUNT} points.</span></div>`,
-            )
-            .addTo(this.map!);
+        if (pointAdded) {
+          this.notificationService.show('Added a new point. Update its name and category in the editor.', 'success');
+          return;
         }
+
+        this.notificationService.show(
+          `Point limit reached. You can store up to ${MAX_POI_COUNT} points.`,
+          'error',
+          5000,
+        );
       });
     });
 

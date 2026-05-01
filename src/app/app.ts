@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import { GeoJsonExportService } from './core/export/geojson-export.service';
 import { GeoJsonImportService } from './core/geojson/geojson-import.service';
+import { NotificationService } from './core/notifications/notification.service';
 import { PoiEditorStateService } from './core/state/poi-editor-state.service';
 import { PoiStorageService } from './core/storage/poi-storage.service';
 import { MapViewComponent } from './features/poi-editor/components/map-view/map-view.component';
@@ -17,6 +18,7 @@ import { MapViewComponent } from './features/poi-editor/components/map-view/map-
 export class App {
   private readonly exportService = inject(GeoJsonExportService);
   private readonly geoJsonImportService = inject(GeoJsonImportService);
+  private readonly notificationService = inject(NotificationService);
   private readonly poiEditorState = inject(PoiEditorStateService);
   private readonly storageService = inject(PoiStorageService);
 
@@ -26,10 +28,9 @@ export class App {
   protected readonly selectedFeatureIndex = this.poiEditorState.selectedFeatureIndex;
   protected readonly selectedFeature = this.poiEditorState.selectedFeature;
   protected readonly totalPoints = this.poiEditorState.totalPoints;
+  protected readonly notifications = this.notificationService.notifications;
   protected readonly draftName = signal('');
   protected readonly draftCategory = signal('');
-  protected readonly statusMessage = signal<string | null>(null);
-  protected readonly statusTone = signal<'info' | 'error'>('info');
   protected readonly canSaveSelectedFeature = computed(() => {
     return this.draftName().trim().length > 0 && this.draftCategory().trim().length > 0;
   });
@@ -58,7 +59,12 @@ export class App {
 
     this.poiEditorState.setPoiCollection(importResult.collection);
     this.poiEditorState.setImportSummary(importResult.summary);
-    this.setStatus(null);
+
+    this.notificationService.show(
+      importResult.summary.message,
+      importResult.summary.hadFatalError ? 'error' : 'success',
+      5000,
+    );
 
     input.value = '';
   }
@@ -76,15 +82,18 @@ export class App {
     }
 
     this.poiEditorState.updateSelectedFeature({ name, category });
+    this.notificationService.show('Point changes saved.', 'success');
   }
 
   protected deleteSelectedFeature(): void {
+    const featureName = this.selectedFeature()?.properties.name ?? 'point';
     this.poiEditorState.deleteSelectedFeature();
+    this.notificationService.show(`Deleted ${featureName}.`, 'success');
   }
 
   protected saveToLocalStorage(): void {
     this.storageService.save(this.poiEditorState.poiCollection());
-    this.setStatus(`Saved ${this.totalPoints()} point(s) locally.`, 'info');
+    this.notificationService.show(`Saved ${this.totalPoints()} point(s) locally.`, 'success');
   }
 
   protected clearSavedState(): void {
@@ -94,12 +103,16 @@ export class App {
       features: [],
     });
     this.poiEditorState.setImportSummary(null);
-    this.setStatus('Cleared the saved local state and reset the editor.', 'info');
+    this.notificationService.show('Cleared the saved local state and reset the editor.', 'info');
   }
 
   protected exportGeoJson(): void {
     this.exportService.download(this.poiEditorState.poiCollection());
-    this.setStatus(`Exported ${this.totalPoints()} point(s) as GeoJSON.`, 'info');
+    this.notificationService.show(`Exported ${this.totalPoints()} point(s) as GeoJSON.`, 'success');
+  }
+
+  protected dismissNotification(id: number): void {
+    this.notificationService.dismiss(id);
   }
 
   private restoreSavedState(): void {
@@ -114,15 +127,18 @@ export class App {
     this.poiEditorState.setImportSummary(null);
 
     if (restoredResult.summary.hadFatalError) {
-      this.setStatus('Saved local state could not be restored because it is invalid.', 'error');
+      this.notificationService.show(
+        'Saved local state could not be restored because it is invalid.',
+        'error',
+        5000,
+      );
       return;
     }
 
-    this.setStatus(`Restored ${restoredResult.summary.importedCount} saved point(s) from local storage.`, 'info');
-  }
-
-  private setStatus(message: string | null, tone: 'info' | 'error' = 'info'): void {
-    this.statusMessage.set(message);
-    this.statusTone.set(tone);
+    this.notificationService.show(
+      `Restored ${restoredResult.summary.importedCount} saved point(s) from local storage.`,
+      'info',
+      5000,
+    );
   }
 }
